@@ -47,6 +47,13 @@ async function loadProfile(supabaseUser) {
       .eq('id', supabaseUser.id)
       .maybeSingle();
     if (profile) {
+      // Invite-only enforcement: a removed invite blocks even signed-in users.
+      const { data: invited } = await sb.rpc('is_invited');
+      if (invited === false) {
+        await sb.auth.signOut();
+        cachedUser = null;
+        return;
+      }
       if (consentedAt && !profile.consented_at) {
         await sb.from('profiles').update({ consented_at: consentedAt }).eq('id', profile.id);
       }

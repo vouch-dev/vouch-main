@@ -12,15 +12,14 @@ test('open sign-up requires consent and never grants admin', async () => {
   const created = !!data?.user && !error;
   expect(created).toBe(false);
 
-  // With consent, a buyer account can be created.
+  // Even with consent, an uninvited email cannot create an account (invite-only is ON).
   const email2 = `open2-${Date.now()}@test.vouch`;
   const { data: data2, error: error2 } = await client.auth.signUp({
     email: email2,
     password: 'TestPass!234',
     options: { data: { consented_at: new Date().toISOString(), role: 'buyer' } },
   });
-  expect(error2).toBeNull();
-  expect(!!data2?.user).toBe(true);
+  expect(!!data2?.user && !error2).toBe(false);
 
   // A signed-out client cannot write to a public table.
   const { error: writeErr } = await client
