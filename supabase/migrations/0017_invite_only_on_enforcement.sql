@@ -221,7 +221,7 @@ drop policy if exists "evidence readable by reporter or admin" on public.report_
 create policy "evidence readable by reporter or admin" on public.report_evidence
 for select using (
   public.is_invited() and (
-    auth.uid() = reporter_id
+    auth.uid() in (select reporter_id from public.reports where id = report_id)
     or public.is_admin()
   )
 );
