@@ -10,7 +10,7 @@ import { RadioCard } from '../components/ui/RadioCard.js';
 import { TierBadge } from '../components/ui/TierBadge.js';
 import { StatCard } from '../components/ui/StatCard.js';
 import { formatRs, timeAgo } from '../lib/format.js';
-import { signInWithMagicLink } from '../lib/auth.js';
+import { signInWithMagicLink, getCurrentUser } from '../lib/auth.js';
 import { submitConfirmation } from '../lib/api.js';
 
 function note(text) {
@@ -81,6 +81,10 @@ export function communityExtra(posts = []) {
 /** Sign in: send a magic link when Supabase is configured. */
 export function signinExtra() {
   const id = 'signin-email';
+  if (getCurrentUser()) {
+    window.location.href = '/account';
+    return h('p', { class: 'stub-note' }, 'You are already signed in. Redirecting...');
+  }
   return h(
     'form',
     {

@@ -138,6 +138,10 @@ export async function signInWithMagicLink(email, role = 'buyer', consented = fal
   // Only buyer or seller can be requested; admin is never self-assigned.
   const safeRole = role === 'seller' ? 'seller' : 'buyer';
 
+  // Detect an existing account so returning users sign in directly.
+  const { data: exists } = await sb.rpc('account_exists', { p_email: cleanEmail });
+  const isExisting = exists === true;
+
   // Pilot allowlist: only invited emails may sign in when invite-only is on.
   const { data: inviteRows, error: inviteError } = await sb.rpc('check_invite', {
     p_email: cleanEmail,
@@ -145,7 +149,7 @@ export async function signInWithMagicLink(email, role = 'buyer', consented = fal
   if (inviteError) return { error: inviteError };
   const invite = Array.isArray(inviteRows) ? inviteRows[0] : inviteRows;
   const { data: inviteOnly } = await sb.rpc('is_invite_only');
-  if (inviteOnly && !invite) {
+  if (inviteOnly && !isExisting && !invite) {
     return { error: new Error('This email is not on the pilot invite list.') };
   }
 
@@ -154,10 +158,13 @@ export async function signInWithMagicLink(email, role = 'buyer', consented = fal
     email: cleanEmail,
     options: {
       emailRedirectTo: redirectTo,
-      data: {
-        consented_at: consented ? new Date().toISOString() : null,
-        role: safeRole,
-      },
+      shouldCreateUser: !isExisting,
+      data: isExisting
+        ? {}
+        : {
+            consented_at: consented ? new Date().toISOString() : null,
+            role: safeRole,
+          },
     },
   });
   if (error) {
