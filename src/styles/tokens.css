@@ -20,6 +20,12 @@
   --accent-soft: #EEF1FF;
   --focus: #3B5BFF;
 
+  /* Brand accents */
+  --violet: #6E56CF;
+  --green: #16794C;
+  --amber: #9A5B00;
+  --red: #C4314B;
+
   /* Semantic */
   --ok: #1A7F4B;
   --ok-bg: #F2FAF5;
@@ -38,13 +44,13 @@
 
   /* Trust tiers: background, text, border */
   --tier-gold-bg: #FFE08A;
-  --tier-gold-ink: #3D2E00;
+  --tier-gold-ink: #7A5A00;
   --tier-gold-line: #E7C45E;
-  --tier-silver-bg: #D9DEE8;
-  --tier-silver-ink: #232A36;
+  --tier-silver-bg: #E4E8F0;
+  --tier-silver-ink: #5B6470;
   --tier-silver-line: #BFC7D6;
   --tier-bronze-bg: #F7DCC8;
-  --tier-bronze-ink: #48270F;
+  --tier-bronze-ink: #8A4B24;
   --tier-bronze-line: #E4BEA2;
   --tier-verified-bg: #E4E4E9;
   --tier-verified-ink: #2A2A2E;
@@ -93,17 +99,21 @@
   --warn-bg: #2A2210;
   --warn-line: rgba(242, 193, 78, .25);
   --info: #9DB0FF;
+  --violet: #9B8CFF;
+  --green: #4ADE80;
+  --amber: #F2C14E;
+  --red: #FF7A86;
   --info-bg: #141830;
   --info-line: rgba(124, 147, 255, .28);
 
   --tier-gold-bg: #3D3216;
-  --tier-gold-ink: #FFE08A;
+  --tier-gold-ink: #E9D39A;
   --tier-gold-line: #6B5720;
   --tier-silver-bg: #262B35;
-  --tier-silver-ink: #D9DEE8;
+  --tier-silver-ink: #B7C0CC;
   --tier-silver-line: #3E4656;
   --tier-bronze-bg: #37251A;
-  --tier-bronze-ink: #F7DCC8;
+  --tier-bronze-ink: #E6C4A8;
   --tier-bronze-line: #5E3E2A;
   --tier-verified-bg: #25252A;
   --tier-verified-ink: #E4E4E9;

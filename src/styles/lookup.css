@@ -273,3 +273,42 @@
 @media (prefers-reduced-motion: reduce) {
   .trust-bar__fill { transition-duration: .01ms !important; }
 }
+
+.lookup-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+@media (min-width: 560px) {
+  .lookup-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.lookup-filters select { width: 100%; }
+
+.lookup-suggestions { position: relative; }
+.lookup-suggestions__list {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.lookup-suggestion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.lookup-suggestion:hover { background: var(--surface-2); }
+.lookup-suggestion__meta { color: var(--muted); font-size: var(--text-xs); }

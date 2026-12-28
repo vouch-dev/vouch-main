@@ -1,7 +1,7 @@
 // Admin layout: same shell as Account, dark sidebar, "Staff area" label, dense content.
 
 import { h } from '../components/ui/dom.js';
-import { ShellTopbar, BottomTabs } from './nav.js';
+import { Topbar, BottomTabs } from './nav.js';
 
 const STAFF_ITEMS = [
   { href: '/admin', label: 'Overview' },
@@ -24,7 +24,7 @@ export function AdminLayout({ content, active = '' }) {
   return h(
     'div',
     { class: 'layout layout--admin' },
-    ShellTopbar({ staff: true }),
+    Topbar({ active, staff: true }),
     h(
       'div',
       { class: 'shell shell--admin' },

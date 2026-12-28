@@ -2,7 +2,7 @@
 // Sidebar on desktop (bottom tab bar under 768px), avatar top bar, page slot.
 
 import { h } from '../components/ui/dom.js';
-import { ShellTopbar, BottomTabs } from './nav.js';
+import { Topbar, BottomTabs } from './nav.js';
 
 const BUYER_ITEMS = [
   { href: '/account', label: 'Overview' },
@@ -32,7 +32,7 @@ export function AccountLayout({ variant = 'buyer', content, active = '' }) {
   return h(
     'div',
     { class: 'layout layout--account' },
-    ShellTopbar(),
+    Topbar({ active, staff: false }),
     h(
       'div',
       { class: 'shell' },
