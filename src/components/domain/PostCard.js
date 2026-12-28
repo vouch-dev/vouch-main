@@ -271,7 +271,7 @@ export function PostCard({ post, compact = false, expandedDefault = false }) {
           h('span', { class: `type-chip type-chip--${post.type}` }, TYPE_LABELS[post.type] || 'Post'),
           h('span', { class: 'post-card__category' }, post.category),
           post.proof ? h('span', { class: 'post-card__proof' }, 'Proof attached') : null,
-          h('span', { class: 'sample-chip' }, 'Sample')
+          post.sample ? h('span', { class: 'sample-chip' }, 'Sample') : null
         )
       ),
       compact ? null : h('div', { class: 'post-card__head-right' }, Badge({ label: verified ? 'Verified purchase' : 'Unverified', tone: verified ? 'ok' : 'neutral', dot: true, title: verified ? 'Backed by a confirmed delivery' : "Doesn't change the seller's score." }))

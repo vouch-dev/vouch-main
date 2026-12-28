@@ -43,15 +43,16 @@ export function SellerCard({ seller }) {
 
   const card = h(
     'article',
-    { class: 'result-card', 'aria-label': `Sample record for @${seller.handle}` },
+    { class: 'result-card', 'aria-label': `${seller.sample ? 'Sample record' : 'Seller record'} for @${seller.handle}` },
     h(
       'div',
       { class: 'result-card__head' },
       h('div', { class: 'result-card__status' }, StatusDot({ status: status.tone, label: status.label })),
-      TierBadge({ tier: seller.tier })
+      TierBadge({ tier: seller.tier }),
+      seller.sample ? h('span', { class: 'sample-chip' }, 'Sample') : null
     ),
     h('h2', { class: 'result-card__handle' }, `@${seller.handle}`),
-    h('p', { class: 'result-card__meta' }, `${seller.category} · Sample seller`),
+    h('p', { class: 'result-card__meta' }, `${seller.category} · ${seller.sample ? 'Sample seller' : 'Seller'}`),
     h(
       'dl',
       { class: 'result-card__stats' },

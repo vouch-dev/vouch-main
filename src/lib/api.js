@@ -13,6 +13,17 @@ import { FLAGGED_POSTS } from '../mock/flagged.js';
 import { AUDIT_LOG } from '../mock/audit.js';
 import { ONBOARDING_STEPS } from '../mock/onboarding.js';
 import { getSupabase } from './supabase.js';
+
+async function sampleDataOn() {
+  const sb = getSupabase();
+  if (!sb) return !(import.meta.env && import.meta.env.PROD);
+  try {
+    const { data } = await sb.rpc('is_sample_data_on');
+    return data !== false;
+  } catch {
+    return true;
+  }
+}
 import { isAllowedPost } from './contentFilter.js';
 import { createRateLimiter } from './rateLimit.js';
 import { calculateTier } from './tiers.js';
@@ -79,7 +90,16 @@ export async function searchSellers(query = '') {
     if (q) request = request.or(`handle.ilike.%${q}%,category.ilike.%${q}%`);
     const { data, error } = await request;
     if (error) throw error;
-    return (data || []).map(mapSeller);
+    const real = (data || []).map(mapSeller);
+    if (!(await sampleDataOn())) return real;
+    const realHandles = new Set(real.map((s) => String(s.handle).toLowerCase()));
+    const samples = SELLERS.filter((s) => {
+      const match = q
+        ? s.handle.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
+        : true;
+      return match && !realHandles.has(s.handle.toLowerCase());
+    }).map((s) => ({ ...s, sample: true }));
+    return [...real, ...samples];
   }
   const found = q
     ? SELLERS.filter((s) => s.handle.toLowerCase().includes(q) || s.category.toLowerCase().includes(q))
@@ -113,6 +133,8 @@ export async function getSeller(handle) {
   const sb = getSupabase();
   const q = String(handle).trim().toLowerCase().replace(/^@/, '');
   if (sb) {
+    const sampleSeller = (await sampleDataOn()) ? SELLERS.find((s) => s.handle.toLowerCase() === q) : null;
+    if (sampleSeller) return { ...sampleSeller, sample: true };
     const { data, error } = await sb.from('sellers').select('*').ilike('handle', q).maybeSingle();
     if (error) throw error;
     return mapSeller(data);
@@ -127,7 +149,11 @@ export async function listSellers() {
   if (sb) {
     const { data, error } = await sb.from('sellers').select('*').order('handle', { ascending: true });
     if (error) throw error;
-    return (data || []).map(mapSeller);
+    const real = (data || []).map(mapSeller);
+    if (!(await sampleDataOn())) return real;
+    const realHandles = new Set(real.map((s) => String(s.handle).toLowerCase()));
+    const samples = SELLERS.filter((s) => !realHandles.has(s.handle.toLowerCase())).map((s) => ({ ...s, sample: true }));
+    return [...real, ...samples];
   }
   return respond(SELLERS);
 }
@@ -164,7 +190,7 @@ export async function listPosts(lane) {
     if (lane) query = query.eq('lane', lane);
     const { data, error } = await query;
     if (error) throw error;
-    return (data || []).map((row) => ({
+    const realPosts = (data || []).map((row) => ({
       id: row.id,
       authorId: row.author_id,
       sellerId: row.seller_id,
@@ -189,6 +215,12 @@ export async function listPosts(lane) {
         : undefined,
       seller: row.seller ? mapSeller(row.seller) : null,
     }));
+    if (!(await sampleDataOn())) return realPosts;
+    const realIds = new Set(realPosts.map((p) => p.id));
+    const samplePosts = (lane ? POSTS.filter((p) => p.lane === lane) : POSTS)
+      .filter((p) => !realIds.has(p.id))
+      .map((p) => ({ ...enrichPost(p), sample: true }));
+    return [...realPosts, ...samplePosts];
   }
   const found = lane ? POSTS.filter((p) => p.lane === lane) : POSTS;
   return respond(found.map(enrichPost));
@@ -202,6 +234,7 @@ export async function listPosts(lane) {
 export async function getPost(id) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     const post = POSTS.find((p) => p.id === id) || null;
     return respond(post ? enrichPost(post) : null);
   }
@@ -298,6 +331,7 @@ export async function getConfirmation(id) {
 export async function listReports(sellerId) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     const found = sellerId ? REPORTS.filter((r) => r.sellerId === sellerId) : REPORTS;
     return respond(found);
   }
@@ -358,6 +392,22 @@ export async function getSellerProfile(handle) {
   const sb = getSupabase();
   const q = String(handle).trim().toLowerCase().replace(/^@/, '');
   if (sb) {
+    const sampleSeller = (await sampleDataOn()) ? SELLERS.find((s) => s.handle.toLowerCase() === q) : null;
+    if (sampleSeller) {
+      const posts = POSTS.filter((p) => p.sellerId === sampleSeller.id)
+        .slice()
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map(enrichPost)
+        .map((p) => ({ ...p, sample: true }));
+      return {
+        seller: { ...sampleSeller, sample: true },
+        deliveries: DELIVERIES.filter((d) => d.sellerId === sampleSeller.id)
+          .sort((a, b) => b.confirmedAt.localeCompare(a.confirmedAt))
+          .map((d) => ({ ...d, sample: true })),
+        posts,
+        confirmations: CONFIRMATIONS.filter((c) => c.sellerId === sampleSeller.id).map((c) => ({ ...c, sample: true })),
+      };
+    }
     const { data: sellerRow, error: sellerError } = await sb
       .from('sellers')
       .select('*')
@@ -435,6 +485,7 @@ export async function getSellerProfile(handle) {
 export async function getReport(id) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     const report = REPORTS.find((r) => r.id === id) || null;
     if (!report) return respond(null);
     const seller = SELLERS.find((s) => s.id === report.sellerId) || null;
@@ -649,6 +700,7 @@ export async function setVerificationStatus(sellerId, { status, notes = null, by
 export async function listOrders(sellerId) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     const found = sellerId ? ORDERS.filter((o) => o.sellerId === sellerId) : ORDERS;
     return respond(found);
   }
@@ -699,6 +751,7 @@ export async function listUsers() {
 export async function getAdminCounts() {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({
       sellers: SELLERS.length,
       openReports: REPORTS.filter((r) => !['resolved', 'dismissed', 'confirmed'].includes(r.status)).length,
@@ -763,6 +816,7 @@ export async function createConfirmation({ sellerId, orderRef, amount, buyerId =
   const sb = getSupabase();
   const expiresAt = new Date(Date.now() + expiresInHours * 60 * 60 * 1000).toISOString();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     const list = getMockConfirmations();
     if (list.some((c) => c.sellerId === sellerId && c.orderRef === orderRef)) {
       throw new Error('Duplicate confirmation.');
@@ -824,6 +878,7 @@ export async function createConfirmation({ sellerId, orderRef, amount, buyerId =
 export async function getConfirmationByToken(token) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     const found = getMockConfirmations().find((c) => c.token === token || c.id === token) || null;
     if (!found) return null;
     return respond({ ...found, token });
@@ -856,6 +911,7 @@ export async function submitConfirmation(token, status, options = {}) {
   const normalized = String(status || '').toLowerCase();
   const nextStatus = normalized === 'received' || normalized === 'ok' || normalized === 'confirmed' ? 'confirmed' : 'issue';
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     const list = getMockConfirmations();
     const conf = list.find((c) => c.token === token || c.id === token);
     if (!conf) return { token, status: 'not_found', ok: false };
@@ -888,6 +944,7 @@ export async function submitConfirmation(token, status, options = {}) {
 export async function markTrackingChecked(confirmationId, by = null) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     const conf = getMockConfirmations().find((c) => c.id === confirmationId);
     if (conf) conf.trackingChecked = true;
     return respond({ confirmationId, trackingChecked: true, checkedAt: new Date().toISOString() });
@@ -915,6 +972,7 @@ export async function createReport({ sellerId, reporterId, transactionRef, amoun
   const sb = getSupabase();
   const replyDueAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({
       id: `r-${Date.now()}`,
       sellerId,
@@ -959,6 +1017,7 @@ export async function createReport({ sellerId, reporterId, transactionRef, amoun
 export async function addReportReply(reportId, body, authorId) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({ id: `reply-${Date.now()}`, reportId, body, authorId, createdAt: new Date().toISOString() });
   }
   const { data, error } = await sb
@@ -975,6 +1034,7 @@ export async function setReportDecision(reportId, { outcome, note, by }) {
     outcome === 'confirmed' ? 'confirmed' : outcome === 'dismissed' ? 'dismissed' : 'resolved';
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({ reportId, outcome, status, note, at: new Date().toISOString(), by });
   }
   const { error: reportError } = await sb.from('reports').update({ status, decided_by: by, decided_at: new Date().toISOString() }).eq('id', reportId);
@@ -992,6 +1052,7 @@ export async function setReportDecision(reportId, { outcome, note, by }) {
 export async function listAudit() {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond(AUDIT_LOG.slice().sort((a, b) => b.at.localeCompare(a.at)));
   }
   const { data, error } = await sb.from('audit_log').select('*').order('created_at', { ascending: false });
@@ -1064,6 +1125,7 @@ export async function getEvidenceSignedUrl(storagePath, expiresIn = 60) {
 export async function submitAppeal(reportId, text, by = null) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({ reportId, appealText: text, appealedAt: new Date().toISOString(), by });
   }
   const { data, error } = await sb
@@ -1080,6 +1142,7 @@ export async function submitAppeal(reportId, text, by = null) {
 export async function decideAppeal(reportId, { outcome, note, by }) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({ reportId, outcome, note, by, at: new Date().toISOString() });
   }
   const { data: report, error: fetchError } = await sb.from('reports').select('decided_by').eq('id', reportId).maybeSingle();
@@ -1108,6 +1171,7 @@ export async function decideAppeal(reportId, { outcome, note, by }) {
 export async function countOpenReports(sellerId) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return REPORTS.filter((r) => r.sellerId === sellerId && !['resolved', 'dismissed', 'confirmed'].includes(r.status)).length;
   }
   const { count, error } = await sb
@@ -1182,6 +1246,7 @@ export async function createPost({ authorId, sellerId = null, lane = 'discussion
   }
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({
       id: `p-${Date.now()}`,
       authorId,
@@ -1231,6 +1296,7 @@ export async function addPostReply(postId, { authorId, body, isSellerReply = fal
   }
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({ id: `reply-${Date.now()}`, postId, authorId, body, createdAt: new Date().toISOString(), isSeller: isSellerReply });
   }
   const { data, error } = await sb
@@ -1253,6 +1319,7 @@ export async function addPostReply(postId, { authorId, body, isSellerReply = fal
 export async function toggleHelpful(postId, userId) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({ postId, userId, active: true });
   }
   const { data: existing } = await sb.from('post_helpful').select('id').eq('post_id', postId).eq('user_id', userId).maybeSingle();
@@ -1269,6 +1336,7 @@ export async function toggleHelpful(postId, userId) {
 export async function reportPost(postId, reporterId, reason) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({ id: `pr-${Date.now()}`, postId, reporterId, reason, createdAt: new Date().toISOString() });
   }
   const { data, error } = await sb
@@ -1284,6 +1352,7 @@ export async function reportPost(postId, reporterId, reason) {
 export async function listModerationQueue() {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond([]);
   }
   const { data, error } = await sb.from('moderation_queue').select('*').order('created_at', { ascending: false });
@@ -1301,6 +1370,7 @@ export async function listModerationQueue() {
 export async function moderatePost(queueId, { action, notes, by }) {
   const sb = getSupabase();
   if (!sb) {
+    if (import.meta.env && import.meta.env.PROD) throw new Error('Supabase is not configured.');
     return respond({ queueId, action, notes, by, at: new Date().toISOString() });
   }
   const status = action === 'keep' ? 'closed' : 'actioned';
