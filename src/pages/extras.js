@@ -129,8 +129,8 @@ export function joinExtra() {
     h(
       'div',
       { class: 'demo-grid-2' },
-      RadioCard({ id: 'join-buyer', name: 'join-role', value: 'buyer', title: 'Buyer', description: 'I want to check sellers before I pay.', checked: true }),
-      RadioCard({ id: 'join-seller', name: 'join-role', value: 'seller', title: 'Seller', description: 'I want to build a public record.' })
+      RadioCard({ id: 'join-buyer', name: 'join-role', value: 'buyer', title: 'Buyer', description: 'Check sellers before you pay and confirm your deliveries.', checked: true }),
+      RadioCard({ id: 'join-seller', name: 'join-role', value: 'seller', title: 'Seller', description: 'Build a public record that helps buyers trust you.' })
     ),
     FormField({ id: emailId, label: 'Email', hint: 'We send a sign-in link.', children: Input({ id: emailId, type: 'email', placeholder: 'you@example.com', label: 'Email' }) }),
     h(
