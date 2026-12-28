@@ -174,6 +174,18 @@ export async function signInWithMagicLink(email, role = 'buyer', consented = fal
   return { error: error || null };
 }
 
+export async function setAccountType(role) {
+  const sb = getSupabase();
+  if (!sb) return { error: new Error('Supabase is not configured.') };
+  const safeRole = role === 'seller' ? 'seller' : 'buyer';
+  const { error } = await sb.rpc('set_account_type', { p_role: safeRole });
+  if (error) return { error };
+  const { data } = await sb.auth.getUser();
+  await loadProfile(data?.user || null);
+  dispatchRoleChange();
+  return { error: null };
+}
+
 export async function signOut() {
   const sb = getSupabase();
   if (sb) await sb.auth.signOut();

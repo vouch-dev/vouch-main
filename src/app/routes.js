@@ -206,7 +206,7 @@ export const ROUTES = [
     description: 'Profile, data and account deletion. Sample screen only.',
     layout: 'account',
     variant: 'buyer',
-    access: 'buyer',
+    access: 'signed_in',
     render: () => renderSettingsPage(),
   },
 

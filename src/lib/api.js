@@ -17,6 +17,18 @@ import { isAllowedPost } from './contentFilter.js';
 import { createRateLimiter } from './rateLimit.js';
 import { calculateTier } from './tiers.js';
 
+// Mark all mock records as sample data so the UI can label them clearly.
+for (const item of SELLERS) item.sample = true;
+for (const item of CONFIRMATIONS) item.sample = true;
+for (const item of REPORTS) item.sample = true;
+for (const item of POSTS) item.sample = true;
+for (const item of ORDERS) item.sample = true;
+for (const item of DELIVERIES) item.sample = true;
+for (const item of FLAGGED_POSTS) item.sample = true;
+for (const item of AUDIT_LOG) item.sample = true;
+for (const item of ONBOARDING_STEPS) item.sample = true;
+for (const item of USERS) item.sample = true;
+
 /** Fake network delay in milliseconds. */
 const DELAY_MS = 320;
 

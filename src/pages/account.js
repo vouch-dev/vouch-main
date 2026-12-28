@@ -20,7 +20,7 @@ import { Avatar } from '../components/ui/Avatar.js';
 import { Timeline } from '../components/ui/Timeline.js';
 import { showToast } from '../components/ui/Toast.js';
 import { listConfirmations, listReports, listSellers, exportUserData, requestAccountDeletion } from '../lib/api.js';
-import { useSession, canAccess, signOut } from '../lib/auth.js';
+import { useSession, canAccess, signOut, setAccountType } from '../lib/auth.js';
 import { formatRs, formatDate, formatDateTime, maskPhone } from '../lib/format.js';
 import { getDecision, getLocalReplies } from '../lib/opsStore.js';
 import { buildReportTimeline, effectiveStatus } from '../lib/reportTimeline.js';
@@ -592,8 +592,8 @@ function renderReports(reports, sellers) {
 
 export function renderSettingsPage() {
   const title = 'Settings';
-  if (!canAccess('buyer')) return accessDenied(title, 'buyer');
   const session = useSession();
+  if (!session.signedIn || !['buyer', 'seller', 'admin'].includes(session.role)) return accessDenied(title, 'buyer');
   const user = session.user || { displayName: 'Sample Buyer', email: 'buyer.one@example.test' };
   const page = h('div', { class: 'page ops-page' });
   const forced = getForcedState();
@@ -609,6 +609,36 @@ export function renderSettingsPage() {
   }
 
   const nameInput = Input({ id: uid('settings-name'), value: user.displayName, label: 'Display name' });
+
+  const accountTypeCard = Card({
+    title: 'Account type',
+    description: 'Switch between buyer and seller. Your data stays in place.',
+    children: [
+      h(
+        'div',
+        { class: 'demo-grid-2' },
+        RadioCard({ name: 'account-type', value: 'buyer', title: 'Buyer', description: 'Check sellers before you pay and confirm your deliveries.', checked: session.role !== 'seller' }),
+        RadioCard({ name: 'account-type', value: 'seller', title: 'Seller', description: 'Build a public record that helps buyers trust you.', checked: session.role === 'seller' })
+      ),
+      h(
+        'div',
+        { class: 'ops-actions' },
+        Button({
+          label: 'Save account type',
+          onClick: async () => {
+            const selected = document.querySelector('input[name="account-type"]:checked')?.value || session.role;
+            const { error } = await setAccountType(selected);
+            if (error) {
+              showToast(error.message || 'Could not change account type.', { tone: 'danger' });
+              return;
+            }
+            showToast('Account type updated.', { tone: 'ok' });
+            go('/account/settings');
+          },
+        })
+      ),
+    ],
+  });
   const emailInput = Input({ id: uid('settings-email'), type: 'email', value: user.email, readOnly: true, label: 'Email' });
   const phoneInput = Input({ id: uid('settings-phone'), value: maskPhone('9800000042'), readOnly: true, label: 'Phone' });
 
@@ -709,7 +739,7 @@ export function renderSettingsPage() {
     ),
   });
 
-  const content = h('div', { class: 'ops-wrap' }, withRail([profileCard, notificationCard], [dataCard, privacyCard]));
+  const content = h('div', { class: 'ops-wrap' }, withRail([accountTypeCard, profileCard, notificationCard], [dataCard, privacyCard]));
   page.replaceChildren(head(), content, modal.el);
   return page;
 }
