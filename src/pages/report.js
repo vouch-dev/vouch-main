@@ -27,6 +27,10 @@ export function renderReportPage(params) {
         page.replaceChildren(pageHead({ title }), EmptyState({ title: 'Seller not found', description: 'Check the handle and try again.', actionLabel: 'Back to lookup', onAction: () => go('/lookup') }));
         return;
       }
+      if (seller.sample) {
+        page.replaceChildren(pageHead({ title }), EmptyState({ title: 'Sample seller', description: 'This is sample data. You cannot file a report against a sample seller.', actionLabel: 'Back to lookup', onAction: () => go('/lookup') }));
+        return;
+      }
       page.replaceChildren(pageHead({ title, description: `Reporting @${seller.handle}` }), renderFlow(seller));
     } catch {
       page.replaceChildren(pageHead({ title }), h('p', { class: 'ops-muted' }, 'Could not load seller.'));
