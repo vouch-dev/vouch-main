@@ -514,3 +514,71 @@ html[data-theme="dark"] .app-logo .logo-on-dark { display: block; }
     animation-duration: .01ms !important;
   }
 }
+
+/* ============ Mobile menu ============ */
+.app-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target);
+  min-width: var(--target);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+.app-mobile-menu {
+  display: none;
+}
+@media (max-width: 767px) {
+  .app-menu-btn { display: inline-flex; }
+  .app-mobile-menu.is-open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .app-mobile-menu a,
+  .app-mobile-menu button {
+    display: flex;
+    align-items: center;
+    min-height: var(--target);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-xs);
+    color: var(--ink);
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .app-mobile-menu a.is-active,
+  .app-mobile-menu button.is-active {
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+  .app-mobile-menu a:hover,
+  .app-mobile-menu button:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* ============ Home page ============ */
+.home-search { padding: var(--space-6); }
+.home-search__box { margin-top: var(--space-3); }
+.home-search__input { width: 100%; font-size: var(--text-lg); padding: 14px 16px; }
+.home-search__results { margin-top: var(--space-4); }
+.home-search__list { display: flex; flex-direction: column; gap: var(--space-2); }
+.home-search__item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-card); text-decoration: none; color: var(--ink); background: var(--surface); }
+.home-search__item:hover { background: var(--surface-2); }
+.home-search__handle { font-weight: 600; }
+.home-search__meta { color: var(--muted); font-size: var(--text-sm); }
+.home-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.home-section { margin-top: var(--space-8); }
+.home-section__title { font-size: var(--text-xl); font-weight: 600; margin: 0 0 var(--space-3); }
+.home-posts { display: flex; flex-direction: column; gap: var(--space-3); }

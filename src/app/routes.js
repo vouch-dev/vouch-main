@@ -5,6 +5,7 @@
 import { getSeller, getConfirmation, getConfirmationByToken } from '../lib/api.js';
 import { signinExtra, joinExtra, confirmExtra, checkEmailExtra } from '../pages/extras.js';
 import { renderLookupPage } from '../pages/lookup.js';
+import { renderHomePage } from '../pages/home.js';
 import { renderReportPage } from '../pages/report.js';
 import { renderHowItWorksPage, renderTiersPage, renderRulesPage, renderThanksPage } from '../pages/content.js';
 import { renderSellerPage } from '../pages/seller.js';
@@ -84,6 +85,14 @@ export const ROUTES = [
   },
 
   /* App */
+  {
+    path: '/home',
+    title: 'Home',
+    description: 'Search sellers, take quick actions and read recent community posts.',
+    layout: 'app',
+    access: 'public',
+    render: () => renderHomePage(),
+  },
   {
     path: '/lookup',
     title: 'Check a seller',

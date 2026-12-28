@@ -3,7 +3,7 @@
 import { h } from '../components/ui/dom.js';
 import { IconButton } from '../components/ui/IconButton.js';
 import { Avatar } from '../components/ui/Avatar.js';
-import { useSession } from '../lib/auth.js';
+import { useSession, signOut } from '../lib/auth.js';
 import wordmarkDark from '../../assets/vouch-wordmark-dark.png';
 import wordmarkLight from '../../assets/vouch-wordmark-light.png';
 
@@ -48,19 +48,73 @@ export function ThemeToggle() {
 /** Account target for the current dev role. */
 function accountTarget(role, signedIn) {
   if (!signedIn) return { href: '/signin', label: 'Sign in' };
-  if (role === 'seller') return { href: '/dashboard', label: 'Dashboard' };
+  if (role === 'seller') return { href: '/home', label: 'Home' };
   if (role === 'admin') return { href: '/admin', label: 'Staff area' };
-  return { href: '/account', label: 'Account' };
+  return { href: '/home', label: 'Home' };
+}
+
+/** Build the primary nav items for the current session. */
+function primaryItems(role, signedIn) {
+  const items = [
+    { href: '/lookup', label: 'Lookup' },
+    { href: '/community', label: 'Community' },
+  ];
+  if (signedIn && (role === 'seller' || role === 'admin')) {
+    items.push({ href: '/dashboard', label: 'Dashboard' });
+  }
+  items.push({ href: '/how-it-works', label: 'How it works' });
+  items.push({ href: '/tiers', label: 'Tiers' });
+  if (signedIn) {
+    items.push({ href: '/account/settings', label: 'Settings' });
+  }
+  if (role === 'admin') {
+    items.push({ href: '/admin', label: 'Admin' });
+  }
+  return items;
 }
 
 /**
  * Top bar for the Marketing and App layouts.
- * @param {{ active?: string }} props
+ * @param {{ active?: string, staff?: boolean }} props
  */
-export function Topbar({ active = '' } = {}) {
+export function Topbar({ active = '', staff = false } = {}) {
   const { role, signedIn, user } = useSession();
   const target = accountTarget(role, signedIn);
   const isActive = (href) => active === href || active.startsWith(`${href}/`);
+  const items = primaryItems(role, signedIn);
+  const closeMenu = (menu) => menu.classList.remove('is-open');
+
+  const desktopNav = h(
+    'nav',
+    { class: 'app-nav', 'aria-label': 'Primary' },
+    ...items.map((item) => h('a', linkProps(item.href, { active: isActive(item.href) }), item.label))
+  );
+
+  const mobileMenu = h(
+    'div',
+    { class: 'app-mobile-menu', 'aria-label': 'Mobile navigation' },
+    ...items.map((item) =>
+      h('a', { ...linkProps(item.href, { active: isActive(item.href) }), onClick: () => closeMenu(mobileMenu) }, item.label)
+    ),
+    signedIn
+      ? h('button', { class: 'app-mobile-menu__item app-mobile-menu__signout', type: 'button', onClick: async () => { await signOut(); window.location.href = '/'; } }, 'Sign out')
+      : h('a', { ...linkProps('/signin', { active: isActive('/signin') }), onClick: () => closeMenu(mobileMenu) }, 'Sign in')
+  );
+
+  const menuButton = h(
+    'button',
+    {
+      class: 'app-menu-btn',
+      type: 'button',
+      'aria-label': 'Open navigation menu',
+      'aria-expanded': 'false',
+      onClick: () => {
+        const open = mobileMenu.classList.toggle('is-open');
+        menuButton.setAttribute('aria-expanded', String(open));
+      },
+    },
+    '☰'
+  );
 
   return h(
     'header',
@@ -69,27 +123,29 @@ export function Topbar({ active = '' } = {}) {
       'div',
       { class: 'container app-topbar__inner' },
       Logo(),
-      h(
-        'nav',
-        { class: 'app-nav', 'aria-label': 'Primary' },
-        h('a', linkProps('/lookup', { active: isActive('/lookup') }), 'Lookup'),
-        h('a', linkProps('/community', { active: isActive('/community') }), 'Community'),
-        h('a', linkProps('/how-it-works', { active: isActive('/how-it-works') }), 'How it works')
-      ),
+      staff ? h('span', { class: 'staff-label' }, 'Staff area') : null,
+      desktopNav,
       h(
         'div',
         { class: 'app-topbar__actions' },
         ThemeToggle(),
         signedIn && user
           ? h(
-              'a',
-              { ...linkProps(target.href, { className: 'app-account-link', active: isActive(target.href) }), 'aria-label': `${target.label} (${user.displayName})` },
-              Avatar({ name: user.displayName, size: 'sm' }),
-              h('span', { class: 'app-account-link__text' }, target.label)
+              'div',
+              { class: 'app-topbar__account' },
+              h(
+                'a',
+                { ...linkProps(target.href, { className: 'app-account-link', active: isActive(target.href) }), 'aria-label': `${target.label} (${user.displayName})` },
+                Avatar({ name: user.displayName, size: 'sm' }),
+                h('span', { class: 'app-account-link__text' }, target.label)
+              ),
+              h('button', { class: 'btn btn--ghost btn--sm', type: 'button', onClick: async () => { await signOut(); window.location.href = '/'; } }, 'Sign out')
             )
           : h('a', linkProps('/signin', { className: 'btn btn--primary btn--sm', active: isActive('/signin') }), 'Sign in')
-      )
-    )
+      ),
+      menuButton
+    ),
+    mobileMenu
   );
 }
 
