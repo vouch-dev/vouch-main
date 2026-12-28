@@ -104,6 +104,17 @@ export function calculateTier(stats = {}) {
   return 'unverified';
 }
 
+/** Suggested maximum order amount in rupees for a tier. */
+export function suggestedMaxOrder(tier) {
+  switch (tier) {
+    case 'gold': return 10000;
+    case 'silver': return 5000;
+    case 'bronze': return 2000;
+    case 'verified': return 1000;
+    default: return 500;
+  }
+}
+
 /** Status text for a seller record. */
 export function sellerStatus(seller) {
   if (seller.status === 'dispute_open') return { tone: 'danger', label: 'Dispute open' };

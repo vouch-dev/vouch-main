@@ -6,7 +6,7 @@ import { h } from '../ui/dom.js';
 import { TierBadge } from '../ui/TierBadge.js';
 import { StatusDot } from '../ui/StatusDot.js';
 import { Button } from '../ui/Button.js';
-import { sellerStatus, tierProgress } from '../../lib/tiers.js';
+import { sellerStatus, tierProgress, suggestedMaxOrder } from '../../lib/tiers.js';
 
 /**
  * @param {{ seller: import('../../lib/types.js').Seller }} props
@@ -58,7 +58,8 @@ export function SellerCard({ seller }) {
       h('div', {}, h('dt', {}, 'Deliveries'), h('dd', {}, seller.confirmedDeliveries.toLocaleString('en-IN'))),
       h('div', {}, h('dt', {}, 'Independent'), h('dd', {}, `${seller.independentShare}%`)),
       h('div', {}, h('dt', {}, 'Disputes'), h('dd', {}, `${seller.disputeRate}%`)),
-      h('div', {}, h('dt', {}, 'Open'), h('dd', {}, String(seller.openDisputes)))
+      h('div', {}, h('dt', {}, 'Open'), h('dd', {}, String(seller.openDisputes))),
+      h('div', {}, h('dt', {}, 'Suggested max order'), h('dd', {}, `Rs ${suggestedMaxOrder(seller.tier).toLocaleString('en-IN')}`))
     ),
     h('div', { class: 'result-card__bars' }, ...barEls),
     h(

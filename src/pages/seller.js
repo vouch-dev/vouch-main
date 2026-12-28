@@ -14,6 +14,7 @@ import { TrustStats } from '../components/domain/TrustStats.js';
 import { TierProgress } from '../components/domain/TierProgress.js';
 import { PostCard } from '../components/domain/PostCard.js';
 import { getSellerProfile } from '../lib/api.js';
+import { suggestedMaxOrder } from '../lib/tiers.js';
 import { formatRs } from '../lib/format.js';
 import { getForcedState, errorState } from './stub.js';
 
@@ -115,6 +116,7 @@ function renderProfile({ seller, deliveries, posts }) {
         'div',
         { class: 'seller-main' },
         TrustStats({ seller }),
+        Card({ title: 'Suggested maximum order', description: 'Sample guidance based on tier. Not a guarantee.', children: [h('p', { class: 'ops-text' }, `Rs ${suggestedMaxOrder(seller.tier).toLocaleString('en-IN')} for a ${seller.tier} seller.`)] }),
         Card({ title: 'Progress to next tier', children: TierProgress({ seller }) }),
         Card({
           title: 'Recent verified deliveries',
