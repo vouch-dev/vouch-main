@@ -66,9 +66,9 @@ with check (
   public.is_admin()
   or (
     auth.uid() = id
-    and new.role in ('buyer', 'seller')
+    and role in ('buyer', 'seller')
     and (
-      new.role = (select p.role from public.profiles p where p.id = auth.uid())
+      role = (select p.role from public.profiles p where p.id = auth.uid())
       or not exists (
         select 1 from public.sellers s
         where s.owner_id = auth.uid()
